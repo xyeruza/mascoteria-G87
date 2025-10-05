@@ -2,28 +2,35 @@ import { useAuth } from "../../state/AuthContext"
 import { api } from "../../services/api"
 import { useState, useEffect } from "react"
 import UserSidebar from "../../components/UserSidebar"
-import { useFavorites } from "../../state/FavoritesContext"   // 👈 importamos favoritos
+import { useFavorites } from "../../state/FavoritesContext"
 
 export default function Profile() {
   const { user } = useAuth()
-  const { favorites } = useFavorites()   // 👈 traemos favoritos en vivo
+  const { favoriteIds } = useFavorites()
   const [stats, setStats] = useState({ publicaciones: 0, favoritos: 0 })
 
-  // 🔹 Cargar estadísticas
+  // 🔹 Cargar estadísticas (primero intento /me/stats, si falla usamos mis-publicaciones)
   useEffect(() => {
     async function load() {
       try {
         const { data } = await api.get("/me/stats")
         setStats({
           publicaciones: data.publicaciones ?? 0,
-          favoritos: data.favoritos ?? favorites.length   // fallback al contexto
+          favoritos: data.favoritos ?? favoriteIds.length,
         })
       } catch {
-        setStats({ publicaciones: 0, favoritos: favorites.length })  // 👈 usamos contexto
+        // fallback: intentar contar publicaciones propias
+        try {
+          const r = await api.get("/mis-publicaciones")
+          const items = r.data.items || r.data || []
+          setStats({ publicaciones: items.length, favoritos: favoriteIds.length })
+        } catch {
+          setStats({ publicaciones: 0, favoritos: favoriteIds.length })
+        }
       }
     }
     load()
-  }, [favorites])   // 👈 se actualiza cada vez que cambien los favoritos
+  }, [favoriteIds])
 
   if (!user) return null
 

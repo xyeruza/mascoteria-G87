@@ -14,7 +14,23 @@ export function CartProvider({ children }) {
     localStorage.setItem("cart", JSON.stringify(items))
   }, [items])
 
+  /**
+   * addItem ahora valida el stock.
+   * Retorna true si pudo agregarse, false si excede stock.
+   */
   function addItem(pub, qty = 1) {
+    // si no viene stock definido, asumimos infinito (o confianza en backend)
+    const stock = Number(pub.stock ?? Infinity)
+
+    // cantidad actual en carrito para esa publicación
+    const current = items.find((p) => p.publicacion.id === pub.id)
+    const currentQty = current ? current.cantidad : 0
+
+    if (currentQty + qty > stock) {
+      // no permitir agregar más
+      return false
+    }
+
     setItems((prev) => {
       const i = prev.findIndex((p) => p.publicacion.id === pub.id)
       if (i >= 0) {
@@ -24,6 +40,8 @@ export function CartProvider({ children }) {
       }
       return [...prev, { publicacion: pub, cantidad: qty }]
     })
+
+    return true
   }
 
   function removeItem(id) {

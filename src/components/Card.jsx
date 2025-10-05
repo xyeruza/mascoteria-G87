@@ -11,14 +11,23 @@ export default function Card({
   showActions = true,
 }) {
   const { user } = useAuth()
-  const { favorites, toggleFavorite } = useFavorites()
+  const { favoriteIds, toggleFavorite } = useFavorites()
   const { addItem } = useCart()
 
-  const isFavorite = favorites.some((f) => f.id === producto.id)
+  const isFavorite = favoriteIds.includes(producto.id)
 
   // 🔹 Nombre de categoría (del backend viene como array de objetos)
   const categoriaNombre =
     producto.categorias?.map((c) => c.nombre).join(", ") || "Sin categoría"
+
+  const stock = Number(producto.stock ?? 0)
+
+  function handleAdd() {
+    const ok = addItem(producto, 1)
+    if (!ok) {
+      alert("No hay suficiente stock disponible para agregar más unidades.")
+    }
+  }
 
   return (
     <div
@@ -64,10 +73,12 @@ export default function Card({
                 Detalle
               </Link>
 
-              {/* Botón añadir al carrito */}
+              {/* Botón añadir al carrito (deshabilitado si stock 0) */}
               <button
                 className="btn btn-sm btn-dark m-1"
-                onClick={() => addItem(producto)}
+                onClick={handleAdd}
+                disabled={stock <= 0}
+                title={stock <= 0 ? "Producto agotado" : "Añadir al carrito"}
               >
                 Añadir
               </button>
@@ -75,19 +86,11 @@ export default function Card({
               {/* Favoritos (solo si hay usuario) */}
               {user && (
                 <button
-                  className={`btn btn-sm m-1 ${
-                    isFavorite ? "btn-danger" : "btn-outline-danger"
-                  }`}
+                  className={`btn btn-sm m-1 ${isFavorite ? "btn-danger" : "btn-outline-danger"}`}
                   onClick={() => toggleFavorite(producto.id)}
-                  title={
-                    isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"
-                  }
+                  title={isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
                 >
-                  <i
-                    className={`bi ${
-                      isFavorite ? "bi-heart-fill" : "bi-heart"
-                    }`}
-                  ></i>
+                  <i className={`bi ${isFavorite ? "bi-heart-fill" : "bi-heart"}`}></i>
                 </button>
               )}
 

@@ -1,4 +1,3 @@
-// File: src/pages/private/Favorites.jsx
 import { useFavorites } from "../../state/FavoritesContext"
 import { useState } from "react"
 import Card from "../../components/Card"
@@ -6,13 +5,13 @@ import { mockProducts } from "../../mocks/products"
 import UserSidebar from "../../components/UserSidebar"
 
 export default function Favorites() {
-  const { favorites } = useFavorites()
+  const { favoriteIds } = useFavorites()
 
-  // 🔹 Usamos los productos del mock
+  // 🔹 Usamos los productos del mock (si en backend usarías los publicados por la API)
   const [data] = useState(mockProducts)
 
-  // 🔹 Filtramos solo los que estén en favoritos
-  const favoriteItems = data.filter((p) => favorites.includes(p.id))
+  // 🔹 Filtramos solo los que estén en favoritos (usamos favoriteIds consistente)
+  const favoriteItems = data.filter((p) => favoriteIds.includes(p.id))
 
   const [page, setPage] = useState(1)
   const perPage = 12
