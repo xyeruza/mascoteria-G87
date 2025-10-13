@@ -3,6 +3,7 @@ import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from "yup"
 import { useAuth } from "../../state/AuthContext"
 import { useNavigate } from "react-router-dom"
+import { useState } from "react"
 
 const schema = yup.object({
   nombre: yup.string().required("El nombre es obligatorio"),
@@ -13,14 +14,27 @@ const schema = yup.object({
 export default function Register() {
   const { register: registerUser } = useAuth()
   const nav = useNavigate()
+  const [toast, setToast] = useState({ show: false, message: "", type: "" })
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
-    resolver: yupResolver(schema)
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: yupResolver(schema),
   })
 
   async function onSubmit(values) {
-    await registerUser(values.nombre, values.email, values.password)
-    nav("/")
+    try {
+      await registerUser(values.nombre, values.email, values.password)
+      setToast({ show: true, message: "✅ Usuario registrado correctamente", type: "success" })
+      setTimeout(() => {
+        nav("/login")
+      }, 2000)
+    } catch (err) {
+      console.error("Error al registrar usuario:", err)
+      setToast({ show: true, message: "❌ Error al registrar el usuario. Intenta nuevamente.", type: "danger" })
+    }
   }
 
   return (
@@ -44,7 +58,7 @@ export default function Register() {
                 style={{
                   backgroundColor: "rgb(100,184,99)",
                   color: "white",
-                  border: "none"
+                  border: "none",
                 }}
               >
                 Crear cuenta
@@ -53,6 +67,28 @@ export default function Register() {
           </div>
         </div>
       </div>
+
+      {/* ✅ Toast Bootstrap */}
+      {toast.show && (
+        <div
+          className="toast-container position-fixed bottom-0 end-0 p-3"
+          style={{ zIndex: 1055 }}
+        >
+          <div
+            className={`toast align-items-center text-white bg-${toast.type} border-0 show`}
+            role="alert"
+          >
+            <div className="d-flex">
+              <div className="toast-body">{toast.message}</div>
+              <button
+                type="button"
+                className="btn-close btn-close-white me-2 m-auto"
+                onClick={() => setToast({ show: false, message: "", type: "" })}
+              ></button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
